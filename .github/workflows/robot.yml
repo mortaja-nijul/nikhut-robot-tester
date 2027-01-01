@@ -26,8 +26,7 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    permissions: { contents: read, pages: write, id-token: write }
-    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    permissions: { contents: read }
     services:
       postgres:
         image: postgres:16
@@ -61,7 +60,18 @@ jobs:
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
-      - id: pages
-        uses: actions/deploy-pages@v4
       - name: Was everything all right?
         run: npx tsx robot/judge.ts
+
+  # Its own job, so new results go online also when a test failed, and only after GitHub knows about the upload.
+  live:
+    name: Put the results online
+    needs: robot
+    if: ${{ !cancelled() && needs.robot.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    steps:
+      - run: sleep 10
+      - id: pages
+        uses: actions/deploy-pages@v4
