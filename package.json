@@ -23,7 +23,7 @@
     "react-dom": "^19.3.1"
   },
   "scripts": {
-    "robot": "playwright test --project=Chrome --project=Phone",
+    "robot": "playwright test --project=Chrome --project=Phone --grep-invert Pictures",
     "robot:all": "playwright test",
     "typecheck": "tsc --noEmit",
     "site": "vite site",

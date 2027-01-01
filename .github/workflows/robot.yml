@@ -44,7 +44,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
       - name: Prepare both servers
         run: |
           for p in bank jonaki; do
@@ -53,12 +52,12 @@ jobs:
           done
       - name: Test the live websites
         env: { BANK_DIR: projects/bank, JONAKI_DIR: projects/jonaki, BANK_URL: 'https://bank-of-north-bengal.vercel.app', JONAKI_URL: 'https://jonaki-code.vercel.app', RUN_WHERE: Both live websites }
-        run: robot/local.sh bash -c 'npx playwright test || true; npx tsx robot/send.ts latest'
+        run: robot/local.sh bash -c 'robot/docker.sh npx playwright test || true; npx tsx robot/send.ts latest'
       - name: Put in bugs on purpose and search for them
         env: { BANK_DIR: .run/broken/bank, JONAKI_DIR: .run/broken/jonaki, RUN_ID: broken, RUN_NAME: Six bugs put in on purpose, RUN_WHERE: A broken copy, RUN_FAULTS: 1 }
         run: |
           npx tsx robot/break.ts projects/bank projects/jonaki .run/broken
-          robot/local.sh bash -c 'npx playwright test $SOME || true; npx tsx robot/send.ts broken'
+          robot/local.sh bash -c 'robot/docker.sh npx playwright test $SOME || true; npx tsx robot/send.ts broken'
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

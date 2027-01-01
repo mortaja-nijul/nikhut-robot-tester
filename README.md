@@ -86,7 +86,8 @@ The first time, two of them were **not** found, because of mistakes in the robot
 │   ├── break.ts        # makes the broken copy
 │   ├── reporter.ts     # writes the results for the website
 │   ├── send.ts         # sends the results to Jonaki
-│   └── local.sh        # starts fresh copies of both projects
+│   ├── local.sh        # starts fresh copies of both projects
+│   └── docker.sh       # runs a command in a box that has the three browsers
 ├── site/               # the results website
 └── docs/               # how it works, real problems, pictures
 ```
@@ -98,8 +99,14 @@ Needs Node.js 22.
 ```bash
 npm install
 npx playwright install chromium
-npm run robot      # tests the two live websites in Chrome
+npm run robot      # tests the two live websites in Chrome, without the picture tests
 npm run site       # shows the results
+```
+
+The picture tests need Docker, because every computer draws letters a little differently:
+
+```bash
+robot/docker.sh npx playwright test pictures
 ```
 
 The server tests need both projects on your computer, PostgreSQL 16, and a database user for each (`bank` and `jonaki`, with permission to create databases):

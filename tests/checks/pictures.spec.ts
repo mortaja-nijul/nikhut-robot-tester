@@ -3,7 +3,8 @@ import { expect, step, test } from '../../robot/kit';
 
 /**
  * Compares a page with a saved "right" picture. It finds changes that no word test can see: a moved button, a wrong colour.
- * Dates change every day, so they are covered first. When a change is wanted: npx playwright test pictures --update-snapshots
+ * Dates change every day, so they are covered first. Every computer draws letters a little differently, so this runs in a box: robot/docker.sh npx playwright test pictures
+ * When a change is wanted, add --update-snapshots.
  */
 async function same(page: Page, name: string, file: string) {
   await step(`${name} looks the same as the saved picture`, async () => {
