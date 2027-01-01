@@ -1,0 +1,68 @@
+name: Robot
+on:
+  schedule:
+    - cron: '17 20 * * *' # 2:17 at night in Dhaka
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+concurrency: { group: 'robot-${{ github.ref }}', cancel-in-progress: true }
+
+jobs:
+  check:
+    name: Types and website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  robot:
+    name: Test both websites
+    if: github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env: { ROBOTS: 3, SOME: '--project=Servers --project=Chrome --project=Phone' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: mortaja-nijul/bank-management-system, path: projects/bank }
+      - uses: actions/checkout@v4
+        with: { repository: mortaja-nijul/jonaki-bug-tracker, path: projects/jonaki }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Prepare both servers
+        run: |
+          for p in bank jonaki; do
+            PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE ROLE $p LOGIN CREATEDB PASSWORD '$p'"
+            (cd projects/$p && npm ci && cp .env.example .env && npm run build:preview)
+          done
+      - name: Test the live websites
+        env: { BANK_DIR: projects/bank, JONAKI_DIR: projects/jonaki, BANK_URL: 'https://bank-of-north-bengal.vercel.app', JONAKI_URL: 'https://jonaki-code.vercel.app', RUN_WHERE: Both live websites }
+        run: robot/local.sh bash -c 'npx playwright test || true; npx tsx robot/send.ts latest'
+      - name: Put in bugs on purpose and search for them
+        env: { BANK_DIR: .run/broken/bank, JONAKI_DIR: .run/broken/jonaki, RUN_ID: broken, RUN_NAME: Six bugs put in on purpose, RUN_WHERE: A broken copy, RUN_FAULTS: 1 }
+        run: |
+          npx tsx robot/break.ts projects/bank projects/jonaki .run/broken
+          robot/local.sh bash -c 'npx playwright test $SOME || true; npx tsx robot/send.ts broken'
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: pages
+        uses: actions/deploy-pages@v4
+      - name: Was everything all right?
+        run: npx tsx robot/judge.ts
