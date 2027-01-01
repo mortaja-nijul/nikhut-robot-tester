@@ -17,11 +17,12 @@ Read this next to the code. You should be able to explain each part without look
 
 ## Mistakes worth telling in an interview
 
-All of them made a test green when it should be red. That is worse than a red test, because nobody looks.
+Most of them made a test green when it should be red. That is worse than a red test, because nobody looks.
 
 - **The old server.** The first search for the six bugs found only four. One reason: the servers of the run before were still running, so the robot tested the healthy copy. Now `local.sh` stops if a port is in use, and every server stops with its group.
 - **The phone that zooms out.** The second reason: the test compared the page with `window.innerWidth`. On a phone, a page that is too wide makes the browser zoom out, so that number grows too. Now the test uses the real size of the screen.
 - **The flaky test.** Later the wide page was found in one run and missed in another. Right after a click, the robot sometimes measured the old page. Now it first waits until the menu marks the new page. After that, the bug was found 10 times out of 10.
+- **The same page, drawn differently.** On its first night on GitHub the robot passed 150 of 154 tests. The four picture tests failed, but the pages were right: GitHub's computer drew the letters a little differently. Now the pictures are always made in the same box (`robot/docker.sh`).
 - **The speed test that stopped too early.** It stopped the clock when the title was there, but the data came later. Now it waits for the data.
 
 ## How the parts work
